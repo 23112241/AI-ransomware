@@ -1,0 +1,50 @@
+{
+  "model_version": "1.0.0-PROD",
+  "model_type": "Supervised Ensemble (RandomForest + GradientBoosting) & IsolationForest",
+  "accuracy": 1.0,
+  "roc_auc": 1.0,
+  "feature_names": [
+    "entropy_mean",
+    "entropy_delta",
+    "modification_rate",
+    "mass_rename_count",
+    "suspicious_extension_ratio",
+    "canary_touched",
+    "file_type_diversity_drop",
+    "process_cpu_spike",
+    "traversal_depth_rate"
+  ],
+  "feature_importances": {
+    "suspicious_extension_ratio": 0.3174,
+    "file_type_diversity_drop": 0.2663,
+    "entropy_delta": 0.2187,
+    "mass_rename_count": 0.0874,
+    "entropy_mean": 0.0817,
+    "traversal_depth_rate": 0.0235,
+    "modification_rate": 0.0049,
+    "canary_touched": 0.0001,
+    "process_cpu_spike": 0.0001
+  },
+  "benign_baseline_means": {
+    "entropy_mean": 4.780439204441106,
+    "entropy_delta": 0.40456181249287126,
+    "modification_rate": 9.172389451520203,
+    "mass_rename_count": 1.091875,
+    "suspicious_extension_ratio": 0.0,
+    "canary_touched": 0.0,
+    "file_type_diversity_drop": 0.07987669547820324,
+    "process_cpu_spike": 39.80687650308025,
+    "traversal_depth_rate": 2.3039143599010443
+  },
+  "benign_baseline_stds": {
+    "entropy_mean": 1.3500597414411006,
+    "entropy_delta": 0.5098742183114655,
+    "modification_rate": 9.098470103946637,
+    "mass_rename_count": 1.4854708190454966,
+    "suspicious_extension_ratio": 0.0,
+    "canary_touched": 0.0,
+    "file_type_diversity_drop": 0.0583318349365572,
+    "process_cpu_spike": 30.68829377708691,
+    "traversal_depth_rate": 2.151762602974563
+  }
+}

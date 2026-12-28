@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: ransomguard_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ransomguard_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ransomguard_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ransomguard_network
+
+  # 2. Redis Cache & Token Revocation
+  redis:
+    image: redis:7-alpine
+    container_name: ransomguard_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ransomguard_network
+
+  # 3. Python AI Microservice (FastAPI + ML Ensemble)
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: ransomguard_ai_service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - ransomguard_network
+
+  # 4. Spring Boot 3 Engine & File Watcher
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ransomguard_backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - DB_URL=jdbc:postgresql://postgres:5432/ransomguard_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgrespassword
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - AI_SERVICE_URL=http://ai-service:8000
+      - VAULT_DIR=/app/vault_store
+    volumes:
+      - vault_data:/app/vault_store
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      ai-service:
+        condition: service_healthy
+    networks:
+      - ransomguard_network
+
+  # 5. React + Tailwind CSS SOC Frontend Console
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ransomguard_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - ransomguard_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  vault_data:
+
+networks:
+  ransomguard_network:
+    driver: bridge

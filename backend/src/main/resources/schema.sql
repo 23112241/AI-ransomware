@@ -1,0 +1,122 @@
+-- RansomGuard Database Initialization Schema
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'ROLE_USER',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS monitored_folders (
+    id BIGSERIAL PRIMARY KEY,
+    folder_path VARCHAR(500) NOT NULL UNIQUE,
+    alias_name VARCHAR(100) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_isolated BOOLEAN NOT NULL DEFAULT FALSE,
+    canary_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    file_count INT DEFAULT 0,
+    total_size_bytes BIGINT DEFAULT 0,
+    last_scanned_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS security_alerts (
+    id BIGSERIAL PRIMARY KEY,
+    folder_id BIGINT REFERENCES monitored_folders(id) ON DELETE SET NULL,
+    severity VARCHAR(20) NOT NULL, -- LOW, ELEVATED, HIGH, CRITICAL
+    threat_level VARCHAR(20) NOT NULL,
+    threat_type VARCHAR(50) NOT NULL, -- MASS_ENCRYPTION, CANARY_TAMPERING, RAPID_RENAME, ENTROPY_SPIKE
+    confidence_score DOUBLE PRECISION NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, MITIGATED, RESOLVED, FALSE_POSITIVE
+    process_id INT,
+    process_name VARCHAR(255),
+    affected_files_count INT DEFAULT 0,
+    details_json TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS incidents (
+    id BIGSERIAL PRIMARY KEY,
+    incident_number VARCHAR(50) NOT NULL UNIQUE,
+    alert_id BIGINT REFERENCES security_alerts(id) ON DELETE SET NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'CONTAINED', -- CONTAINED, RECOVERING, RECOVERED, CLOSED
+    total_files_affected INT DEFAULT 0,
+    total_files_recovered INT DEFAULT 0,
+    attack_vector VARCHAR(100),
+    process_id INT,
+    process_name VARCHAR(255),
+    process_killed BOOLEAN DEFAULT FALSE,
+    isolation_applied BOOLEAN DEFAULT FALSE,
+    recovery_status VARCHAR(30) DEFAULT 'PENDING',
+    containment_timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    recovery_timestamp TIMESTAMP WITH TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS file_snapshots (
+    id BIGSERIAL PRIMARY KEY,
+    folder_id BIGINT REFERENCES monitored_folders(id) ON DELETE CASCADE,
+    snapshot_tag VARCHAR(100) NOT NULL,
+    total_files INT NOT NULL DEFAULT 0,
+    total_size_bytes BIGINT NOT NULL DEFAULT 0,
+    storage_vault_path VARCHAR(500) NOT NULL,
+    checksum_sha256 VARCHAR(64) NOT NULL,
+    is_pristine BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS snapshot_file_entries (
+    id BIGSERIAL PRIMARY KEY,
+    snapshot_id BIGINT REFERENCES file_snapshots(id) ON DELETE CASCADE,
+    relative_path VARCHAR(500) NOT NULL,
+    original_size BIGINT NOT NULL,
+    sha256_hash VARCHAR(64) NOT NULL,
+    entropy_score DOUBLE PRECISION NOT NULL,
+    mime_type VARCHAR(100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS backup_jobs (
+    id BIGSERIAL PRIMARY KEY,
+    job_name VARCHAR(100) NOT NULL,
+    folder_id BIGINT REFERENCES monitored_folders(id) ON DELETE CASCADE,
+    status VARCHAR(30) NOT NULL, -- IN_PROGRESS, COMPLETED, FAILED
+    files_backed_up INT DEFAULT 0,
+    total_bytes_processed BIGINT DEFAULT 0,
+    message TEXT,
+    started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS canary_traps (
+    id BIGSERIAL PRIMARY KEY,
+    folder_id BIGINT REFERENCES monitored_folders(id) ON DELETE CASCADE,
+    relative_path VARCHAR(500) NOT NULL,
+    file_hash VARCHAR(64) NOT NULL,
+    is_tripped BOOLEAN NOT NULL DEFAULT FALSE,
+    tripped_at TIMESTAMP WITH TIME ZONE,
+    tripped_by_process VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL DEFAULT 'SYSTEM',
+    action VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL, -- AUTH, MITIGATION, RECOVERY, CONFIG, DETECTION
+    details TEXT,
+    ip_address VARCHAR(50),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS system_configs (
+    id BIGSERIAL PRIMARY KEY,
+    config_key VARCHAR(100) NOT NULL UNIQUE,
+    config_value VARCHAR(500) NOT NULL,
+    description VARCHAR(255),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

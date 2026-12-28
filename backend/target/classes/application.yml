@@ -1,0 +1,92 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: ransomguard-backend
+  profiles:
+    active: dev
+  
+  # Default datasource: PostgreSQL with graceful H2 dev fallback
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ransomguard_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: ${DB_DIALECT:org.hibernate.dialect.PostgreSQLDialect}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+# Security & JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970} # 256-bit secure key
+  access-expiration-ms: 86400000 # 24 hours
+  refresh-expiration-ms: 604800000 # 7 days
+
+# RansomGuard Core Heuristics & Engine Settings
+ransomguard:
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 5000
+  
+  entropy:
+    threshold: 7.20
+    delta-threshold: 2.50
+  
+  detection:
+    modification-rate-threshold: 25.0
+    mass-rename-threshold: 8
+    sliding-window-seconds: 5
+    ai-confidence-threshold: 0.65
+  
+  canary:
+    enabled: true
+    decoy-filenames:
+      - .canary_q4_financial_report.xlsx
+      - .canary_passwords_vault.kdbx
+      - .canary_employee_records.docx
+  
+  auto-mitigation:
+    auto-kill-process: true
+    auto-isolate-folder: true
+    auto-rollback: true
+  
+  backup:
+    vault-directory: ${VAULT_DIR:./.vault_store}
+    snapshot-max-retained: 15
+    auto-backup-cron: "0 0 * * * ?" # Hourly
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    com.cyberarmor.ransomguard: DEBUG
+    org.springframework.security: INFO
