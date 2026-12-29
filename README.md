@@ -1,10 +1,10 @@
-# RansomGuard AI — Production-Ready Ransomware Early Warning & Auto-Recovery System
+# RansomGuard AI — Ransomware Early Warning & Auto-Recovery System
 
 An autonomous, enterprise-grade cybersecurity EDR platform engineered to monitor filesystem activity in real-time, detect zero-day ransomware bursts using Shannon Byte Entropy and Supervised/Unsupervised Machine Learning Ensembles, terminate malicious processes immediately, and seamlessly roll back encrypted files from immutable SHA-256 deduplicated snapshots.
 
 ---
 
-## 🏛️ System Architecture
+🏛️ System Architecture
 
 ```
                                   +---------------------------------------+
